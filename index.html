@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Starlink Horizon | Deep Space Ops</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@700&family=Inter:wght@300;600;900&display=swap" rel="stylesheet" />
+  
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    body { margin: 0; background: #000; color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; }
+    .text-stroke { -webkit-text-stroke: 1px rgba(255, 255, 255, 0.6); color: transparent; }
+    #canvas-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+    .ui-layer { position: relative; z-index: 10; pointer-events: none; }
+    .ui-layer * { pointer-events: auto; }
+    .glass-card { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    
+    @keyframes pulse-signal {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(3); opacity: 0; }
+    }
+    .signal-icon { animation: pulse-signal 2s infinite; }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div class="ui-layer min-h-screen flex flex-col justify-between p-6 md:p-12">
+    <nav class="flex justify-between items-start">
+      <div class="space-y-1">
+        <h1 class="text-3xl font-black tracking-tighter italic">STAR<span class="text-blue-500">LINK</span></h1>
+        <div class="flex items-center gap-2 text-[10px] tracking-[0.3em] uppercase opacity-60">
+          <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Network Active
+        </div>
+      </div>
+      <div class="glass-card p-4 rounded-lg hidden md:block">
+        <div class="text-[10px] uppercase opacity-50 mb-1">Telemetry Data</div>
+        <div class="font-mono text-xs text-blue-400">ALT: 550.24KM | VEL: 7.8KM/S</div>
+      </div>
+    </nav>
+
+    <div class="max-w-3xl">
+      <h2 class="text-stroke text-6xl md:text-8xl font-black uppercase leading-none mb-4">Global<br/>Network</h2>
+      <p class="text-gray-400 text-lg mb-8 max-w-md font-light border-l-2 border-blue-600 pl-4">
+        Bridging the digital divide with a mesh of low-earth orbit satellites and high-capacity ground terminals.
+      </p>
+      <div class="flex gap-4">
+        <button class="bg-white text-black px-8 py-3 font-bold text-xs uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all">Order Now</button>
+        <button class="border border-white/20 px-8 py-3 font-bold text-xs uppercase tracking-widest hover:bg-white/10">Coverage Map</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass-card p-6 flex items-center gap-4">
+        <i class="fa-solid fa-tower-cell text-blue-500 text-2xl"></i>
+        <div>
+          <div class="text-[10px] opacity-50 uppercase">Ground Towers</div>
+          <div class="text-xl font-bold font-mono">12,840+</div>
+        </div>
+      </div>
+      <div class="glass-card p-6 flex items-center gap-4">
+        <i class="fa-solid fa-satellite text-blue-500 text-2xl"></i>
+        <div>
+          <div class="text-[10px] opacity-50 uppercase">Active Nodes</div>
+          <div class="text-xl font-bold font-mono">5,612</div>
+        </div>
+      </div>
+      <div class="glass-card p-6 flex items-center gap-4 border-b-4 border-blue-600">
+        <div>
+          <div class="text-[10px] opacity-50 uppercase">Next Transit (Mars)</div>
+          <div class="text-xl font-bold font-mono">204d 14h 02m</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // SCENE SETUP
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    camera.position.set(0, 8, 20);
+
+    const loader = new THREE.TextureLoader();
+
+    // EARTH
+    const earthGroup = new THREE.Group();
+    scene.add(earthGroup);
+
+    const earthGeom = new THREE.SphereGeometry(5, 64, 64);
+    const earthMat = new THREE.MeshPhongMaterial({
+      map: loader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_atmos_2048.jpg'),
+      bumpMap: loader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_normal_2048.jpg'),
+      bumpScale: 0.05,
+      specularMap: loader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_specular_2048.jpg'),
+      shininess: 10
+    });
+    const earth = new THREE.Mesh(earthGeom, earthMat);
+    earthGroup.add(earth);
+
+    // THE MOON
+    const moonGroup = new THREE.Group();
+    scene.add(moonGroup);
+    const moonGeom = new THREE.SphereGeometry(1.2, 32, 32);
+    const moonMat = new THREE.MeshStandardMaterial({
+      map: loader.load('https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg')
+    });
+    const moon = new THREE.Mesh(moonGeom, moonMat);
+    moon.position.set(25, 2, -15);
+    moonGroup.add(moon);
+
+    // MARS (Distant Planet)
+    const marsGeom = new THREE.SphereGeometry(0.8, 32, 32);
+    const marsMat = new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0x331100 });
+    const mars = new THREE.Mesh(marsGeom, marsMat);
+    mars.position.set(-60, 15, -100);
+    scene.add(mars);
+
+    // SATELLITES & TOWERS
+    const satellites = [];
+    const towers = [];
+    const beams = [];
+
+    // Create a Ground Tower (Network Cell)
+    function createTower(pos) {
+      const tower = new THREE.Group();
+      // Base
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.4), new THREE.MeshStandardMaterial({color: 0x444444}));
+      // Red signal light
+      const light = new THREE.Mesh(new THREE.SphereGeometry(0.03), new THREE.MeshBasicMaterial({color: 0xff0000}));
+      light.position.y = 0.2;
+      tower.add(base, light);
+      
+      // Position on Earth surface
+      tower.position.copy(pos);
+      tower.lookAt(new THREE.Vector3(0,0,0));
+      tower.rotateX(Math.PI/2);
+      
+      return tower;
+    }
+
+    // Distribute Towers
+    for(let i=0; i<12; i++) {
+      const phi = Math.random() * Math.PI * 2;
+      const theta = Math.random() * Math.PI;
+      const pos = new THREE.Vector3().setFromSphericalCoords(5.05, theta, phi);
+      const tower = createTower(pos);
+      earthGroup.add(tower);
+      towers.push(tower);
+    }
+
+    // Create Satellites
+    for(let i=0; i<30; i++) {
+      const sat = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.3), new THREE.MeshStandardMaterial({color: 0xffffff}));
+      sat.userData = { orbit: 6.5 + Math.random(), speed: 0.001 + Math.random() * 0.002, phi: Math.random() * 6, theta: Math.random() * 6 };
+      satellites.push(sat);
+      scene.add(sat);
+
+      const beamLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: 0x00aaff, transparent: true, opacity: 0 })
+      );
+      beams.push(beamLine);
+      scene.add(beamLine);
+    }
+
+    // LIGHTING
+    const sun = new THREE.DirectionalLight(0xffffff, 2);
+    sun.position.set(20, 10, 20);
+    scene.add(sun);
+    scene.add(new THREE.AmbientLight(0x222222));
+
+    // STARFIELD
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = [];
+    for(let i=0; i<5000; i++) {
+      starPos.push((Math.random()-0.5)*400, (Math.random()-0.5)*400, (Math.random()-0.5)*400);
+    }
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 0.2})));
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.2;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = Date.now() * 0.001;
+
+      earth.rotation.y += 0.001;
+      moonGroup.rotation.y += 0.0005; // Moon orbits Earth
+
+      satellites.forEach((sat, i) => {
+        sat.userData.phi += sat.userData.speed;
+        sat.position.setFromSphericalCoords(sat.userData.orbit, sat.userData.phi, sat.userData.theta);
+        sat.lookAt(0,0,0);
+
+        // Beaming Logic
+        const beam = beams[i];
+        if(Math.sin(time * 3 + i) > 0.9) {
+          const towerPos = towers[i % towers.length].getWorldPosition(new THREE.Vector3());
+          beam.geometry.setFromPoints([sat.position, towerPos]);
+          beam.material.opacity = 0.6;
+        } else {
+          beam.material.opacity *= 0.95;
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
